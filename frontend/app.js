@@ -42,13 +42,19 @@ async function loadLive(){
 }
 function renderCategoryFilters() {
  const categories = new Map();
+ const counts = new Map();
+ for (const item of items) {
+  const key = (item.category || '').trim().toLowerCase();
+  counts.set(key, (counts.get(key) || 0) + 1);
+ }
+
  for (const value of ['Tops', 'Bottoms', 'Outerwear', 'Dresses', 'Shoes', 'Accessories', ...items.map(item => item.category)]) {
   const label = (value || '').trim();
   if (label && !categories.has(label.toLowerCase())) categories.set(label.toLowerCase(), label);
  }
  category = categories.get(category.trim().toLowerCase()) || '';
  $('.filters').innerHTML = [['', 'All pieces'], ...[...categories.values()].map(label => [label, label])]
-  .map(([value, label]) => `<button data-category="${esc(value)}" class="${category === value ? 'selected' : ''}" aria-pressed="${category === value}">${esc(label)}</button>`).join('');
+  .map(([value, label]) => `<button data-category="${esc(value)}" class="${category === value ? 'selected' : ''}" aria-pressed="${category === value}" title="Total pieces in this category">${esc(label)} <span class="category-count">${value ? counts.get(value.toLowerCase()) || 0 : items.length}</span></button>`).join('');
 }
 function render(){
  window.dispatchEvent(new CustomEvent("wardrobe-context",{detail:{mode,user}}));
