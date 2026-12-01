@@ -142,7 +142,7 @@ async function saveItemForm(form) {
  const existing = target.id === null ? null : items.find(item => item.item_id === target.id);
  if (target.id !== null && !existing) throw new Error('This piece is no longer in your wardrobe.');
  const saved = mode === 'demo'
-  ? {...(existing || {item_id: Math.max(0, ...items.map(i => i.item_id)) + 1, times_worn: 0}), ...body}
+  ? {...(existing || {item_id: Math.max(0, ...items.map(i => i.item_id)) + 1, times_worn: 0, created_at: new Date().toISOString()}), ...body}
   : await api(target.id === null ? 'wardrobe' : `wardrobe/${target.id}`, target.id === null ? 'POST' : 'PATCH', body);
  if (target.mode !== mode || target.user !== user) return;
  if (existing) Object.assign(existing, saved); else items.unshift(saved);

@@ -15,6 +15,16 @@ function filterWardrobe(items, query, category = '', missingOnly = false, unworn
 function sortWardrobe(items, order = 'default') {
  const sorted = [...items];
  const name = (a, b) => String(a.item_name ?? '').localeCompare(String(b.item_name ?? ''), 'en', {sensitivity: 'base'}) || a.item_id - b.item_id;
+ if (order === 'newest') {
+  const added = item => {
+   const timestamp = Date.parse(item.created_at || '');
+   return Number.isFinite(timestamp) ? timestamp : -Infinity;
+  };
+  sorted.sort((a, b) => {
+   const first = added(a), second = added(b);
+   return first === second ? b.item_id - a.item_id : first > second ? -1 : 1;
+  });
+ }
  if (order === 'name') sorted.sort(name);
  if (order === 'least-worn') sorted.sort((a, b) => (a.times_worn ?? 0) - (b.times_worn ?? 0) || name(a, b));
  if (order === 'most-worn') sorted.sort((a, b) => (b.times_worn ?? 0) - (a.times_worn ?? 0) || name(a, b));

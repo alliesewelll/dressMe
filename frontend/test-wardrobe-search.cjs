@@ -56,3 +56,13 @@ assert.deepEqual(ids(filterWardrobe(wearItems, '')), [1,2,3]);
 wearItems[0].times_worn++;
 assert.deepEqual(ids(filterWardrobe(wearItems, '', '', false, true)), [3]);
 console.log('Unworn filtering checks passed, including combined filters and logging a wear.');
+const dated = [
+ {item_id:9,created_at:'2026-01-01T00:00:00Z'},
+ {item_id:2,created_at:'2026-02-01T00:00:00Z'},
+ {item_id:3,created_at:'2026-02-01T00:00:00Z'},
+ {item_id:10}, {item_id:11,created_at:'invalid'},
+];
+assert.deepEqual(ids(sortWardrobe(dated, 'newest')), [3,2,9,11,10]);
+assert.deepEqual(ids(dated), [9,2,3,10,11]);
+assert.deepEqual(sortWardrobe([], 'newest'), []);
+console.log('Newest-added sorting passed for dates, ties, missing dates, and unchanged input.');
