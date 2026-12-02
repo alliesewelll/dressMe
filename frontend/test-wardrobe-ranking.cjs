@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
-const nodes = Object.fromEntries(['#load-wardrobe-matches','#wardrobe-match-status','#wardrobe-matches','#match-category','#match-strength','#match-limit'].map(id=>[id, {}]));
+const nodes = Object.fromEntries(['#load-wardrobe-matches','#wardrobe-match-status','#wardrobe-matches','#match-category','#match-strength','#match-limit','#reset-match-filters'].map(id=>[id, {}]));
 nodes['#match-category'].replaceChildren = function(...options) {this.options = options;};
 const events = {};
 let resolve, requestedPath, opened, searched;
@@ -93,6 +93,16 @@ vm.runInContext(fs.readFileSync(__dirname+'/wardrobe-ranking.js','utf8'),context
  request=button.onclick();assert.match(requestedPath,/category=Vintage%20%26%20special/);
  resolve({items:[]});await request;
  context.items=[];events['wardrobe-context']();assert.equal(category.value,'');
+
+ nodes['#match-category'].value='Shoes';nodes['#match-strength'].value='3';nodes['#match-limit'].value='20';
+ nodes['#match-limit'].onchange();assert.equal(nodes['#reset-match-filters'].disabled,false);
+ request=button.onclick();nodes['#reset-match-filters'].onclick();
+ assert.equal(nodes['#match-category'].value,'');assert.equal(nodes['#match-strength'].value,'0');assert.equal(nodes['#match-limit'].value,'5');
+ assert.equal(nodes['#reset-match-filters'].disabled,true);assert.match(status.textContent,/filters reset/);
+ resolve({items:[{item_id:7,item_name:'Stale filtered result',score:3,reasons:[]}]});await request;
+ assert.equal(results.innerHTML,'');assert.equal(button.disabled,false);
+ request=button.onclick();assert.equal(requestedPath,'wardrobe-ranking?limit=5&include_coverage=true&min_score=0');
+ resolve({items:[]});await request;
  context.api=async()=>{throw new Error('Offline')};await button.onclick();
  assert.match(status.textContent,/Try again/);assert.equal(button.disabled,false);
  console.log('Wardrobe match rendering, empty/error, demo, and stale-response checks passed.');

@@ -6,6 +6,7 @@
  const categoryFilter = document.querySelector('#match-category');
  const strengthFilter = document.querySelector('#match-strength');
  const limitFilter = document.querySelector('#match-limit');
+ const resetFilters = document.querySelector('#reset-match-filters');
  let generation = 0;
  let shownIds = new Set();
  let shownKeywords = new Set();
@@ -28,6 +29,8 @@
    + (detail.matched_style_keywords?.length ? `<p class="fine">Matched keywords: ${detail.matched_style_keywords.map(esc).join(', ')}.</p><div>${detail.matched_style_keywords.map(keyword => `<button class="text-button" data-match-keyword="${esc(keyword)}">Find more ${esc(keyword)} pieces ↗</button>`).join(' ')}</div>` : '');
  }
  function reset() {
+  resetFilters.disabled = !(categoryFilter.value || Number(strengthFilter.value || 0) !== 0 || Number(limitFilter.value || 5) !== 5);
+
   generation++;
   results.innerHTML = '';
   shownIds.clear();
@@ -82,6 +85,15 @@
    return;
   }
   openItemForm(item);
+ };
+ resetFilters.onclick = () => {
+  categoryFilter.value = '';
+  strengthFilter.value = '0';
+  limitFilter.value = '5';
+  reset();
+  status.textContent = mode === 'live'
+   ? 'Match filters reset: all clothing, all match strengths, top 5 pieces. Choose Find my matches to refresh.'
+   : 'Match filters reset. Connect your wardrobe to find matches.';
  };
  // Any wardrobe or preference edit invalidates the previous ranking.
  categoryFilter.onchange = reset;
