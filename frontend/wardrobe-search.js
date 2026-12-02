@@ -30,4 +30,14 @@ function sortWardrobe(items, order = 'default') {
  if (order === 'most-worn') sorted.sort((a, b) => (b.times_worn ?? 0) - (a.times_worn ?? 0) || name(a, b));
  return sorted;
 }
-if (typeof module !== 'undefined') module.exports = {filterWardrobe, sortWardrobe};
+function wardrobeSearchSummary(shown, total, {query = '', category = '', missingOnly = false, unwornOnly = false, order = 'default'} = {}) {
+ const filters = [];
+ if (query.trim()) filters.push(`Search: “${query.trim()}”`);
+ if (category) filters.push(`Category: ${category}`);
+ if (missingOnly) filters.push('Missing details only');
+ if (unwornOnly) filters.push('Unworn only');
+ const sortLabels = {newest: 'newest added', name: 'name A–Z', 'least-worn': 'least worn first', 'most-worn': 'most worn first'};
+ if (Object.hasOwn(sortLabels, order)) filters.push(`Sorted by ${sortLabels[order]}`);
+ return `${shown} of ${total} pieces shown` + (filters.length ? ' · ' + filters.join(' · ') : '');
+}
+if (typeof module !== 'undefined') module.exports = {filterWardrobe, sortWardrobe, wardrobeSearchSummary};

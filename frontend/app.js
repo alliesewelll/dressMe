@@ -81,7 +81,7 @@ function emptyWardrobeMessage() {
 }
 function renderGrid(){const filtered=sortWardrobe(filterWardrobe(items,$('#search').value,category,$('#missing-details-only').checked,$('#unworn-only').checked),$('#wardrobe-sort').value);
  $('#clear-wardrobe-filters').disabled = !($('#search').value || category || $('#missing-details-only').checked || $('#unworn-only').checked);
- $('#search-status').textContent=`${filtered.length} of ${items.length} pieces shown`;
+ $('#search-status').textContent=wardrobeSearchSummary(filtered.length,items.length,{query:$('#search').value,category,missingOnly:$('#missing-details-only').checked,unwornOnly:$('#unworn-only').checked,order:$('#wardrobe-sort').value});
  $('#grid').innerHTML=filtered.map(i=>`<article class="card"><div class="card-art"><span class="wear-badge">${i.times_worn?i.times_worn+(i.times_worn===1?' wear':' wears'):'A fresh favorite'}</span>${art(i.category,i.primary_color)}</div><h3>${esc(i.item_name)}</h3><div class="card-meta"><span>${esc(i.brand||i.category||'Your wardrobe')}</span><span>${esc(i.primary_color||'')}</span></div>${clothingDetails(i)}<button class="text-button" data-edit="${i.item_id}" aria-label="Edit ${esc(i.item_name)}">Edit details ↗</button><button class="wear-button" data-wear="${i.item_id}">＋ Wore it today</button></article>`).join('')||emptyWardrobeMessage();
 }
 function show(id){const d=$(id);d.querySelector('.form-error').textContent='';d.showModal();}
