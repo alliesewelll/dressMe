@@ -1,8 +1,10 @@
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
-const nodes = Object.fromEntries(['#load-wardrobe-matches','#wardrobe-match-status','#wardrobe-matches','#match-category','#match-strength','#match-limit','#reset-match-filters'].map(id=>[id, {}]));
+const nodes = Object.fromEntries(['#load-wardrobe-matches','#wardrobe-match-status','#wardrobe-matches','#match-category','#match-strength','#match-limit','#reset-match-filters','#edit-match-preferences','#edit-profile'].map(id=>[id, {}]));
 nodes['#match-category'].replaceChildren = function(...options) {this.options = options;};
+let profileOpened = 0;
+nodes['#edit-profile'].click = () => profileOpened++;
 const events = {};
 let resolve, requestedPath, opened, searched;
 const context = vm.createContext({searchWardrobeKeyword:keyword=>searched=keyword,Option:function(text,value){this.text=text;this.value=value;},items:[{item_id:7,item_name:'Top',times_worn:4}],openItemForm:item=>opened=item,document:{querySelector:id=>nodes[id]},window:{addEventListener:(name,fn)=>events[name]=fn},mode:'demo',api:path=>{requestedPath=path;return new Promise(r=>resolve=r)},esc:s=>String(s).replaceAll('<','&lt;')});
@@ -10,7 +12,9 @@ vm.runInContext(fs.readFileSync(__dirname+'/wardrobe-ranking.js','utf8'),context
 (async()=>{
  const button=nodes['#load-wardrobe-matches'], results=nodes['#wardrobe-matches'], status=nodes['#wardrobe-match-status'];
  assert.equal(button.disabled,true);
+ nodes['#edit-match-preferences'].onclick();assert.equal(profileOpened,1);
  context.mode='live';events['wardrobe-context']();
+ nodes['#edit-match-preferences'].onclick();assert.equal(profileOpened,2);
  let request=button.onclick();
  resolve({items:[{item_id:7,item_name:'<Top>',score:2,reasons:['Palette match']}]});await request;
  assert.match(results.innerHTML,/&lt;Top>/);

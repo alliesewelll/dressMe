@@ -7,6 +7,7 @@
  const strengthFilter = document.querySelector('#match-strength');
  const limitFilter = document.querySelector('#match-limit');
  const resetFilters = document.querySelector('#reset-match-filters');
+ document.querySelector('#edit-match-preferences').onclick = () => document.querySelector('#edit-profile').click();
  let generation = 0;
  let shownIds = new Set();
  let shownKeywords = new Set();
