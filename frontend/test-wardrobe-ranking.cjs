@@ -1,13 +1,13 @@
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
-const nodes = Object.fromEntries(['#load-wardrobe-matches','#wardrobe-match-status','#wardrobe-matches','#match-category','#match-strength','#match-limit','#reset-match-filters','#edit-match-preferences','#edit-profile'].map(id=>[id, {}]));
+const nodes = Object.fromEntries(['#load-wardrobe-matches','#wardrobe-match-status','#wardrobe-matches','#match-category','#match-strength','#match-limit','#reset-match-filters','#edit-match-preferences','#edit-profile','#match-preferences-summary'].map(id=>[id, {}]));
 nodes['#match-category'].replaceChildren = function(...options) {this.options = options;};
 let profileOpened = 0;
 nodes['#edit-profile'].click = () => profileOpened++;
 const events = {};
 let resolve, requestedPath, opened, searched;
-const context = vm.createContext({searchWardrobeKeyword:keyword=>searched=keyword,Option:function(text,value){this.text=text;this.value=value;},items:[{item_id:7,item_name:'Top',times_worn:4}],openItemForm:item=>opened=item,document:{querySelector:id=>nodes[id]},window:{addEventListener:(name,fn)=>events[name]=fn},mode:'demo',api:path=>{requestedPath=path;return new Promise(r=>resolve=r)},esc:s=>String(s).replaceAll('<','&lt;')});
+const context = vm.createContext({profile:{},searchWardrobeKeyword:keyword=>searched=keyword,Option:function(text,value){this.text=text;this.value=value;},items:[{item_id:7,item_name:'Top',times_worn:4}],openItemForm:item=>opened=item,document:{querySelector:id=>nodes[id]},window:{addEventListener:(name,fn)=>events[name]=fn},mode:'demo',api:path=>{requestedPath=path;return new Promise(r=>resolve=r)},esc:s=>String(s).replaceAll('<','&lt;')});
 vm.runInContext(fs.readFileSync(__dirname+'/wardrobe-ranking.js','utf8'),context);
 (async()=>{
  const button=nodes['#load-wardrobe-matches'], results=nodes['#wardrobe-matches'], status=nodes['#wardrobe-match-status'];
@@ -107,6 +107,15 @@ vm.runInContext(fs.readFileSync(__dirname+'/wardrobe-ranking.js','utf8'),context
  assert.equal(results.innerHTML,'');assert.equal(button.disabled,false);
  request=button.onclick();assert.equal(requestedPath,'wardrobe-ranking?limit=5&include_coverage=true&min_score=0');
  resolve({items:[]});await request;
+
+ const summary=nodes['#match-preferences-summary'];
+ context.profile={color_season:' Light Spring ',undertone:'Warm',preferred_styles:'<linen>, casual'};
+ events['wardrobe-context']();assert.match(summary.textContent,/Saved preferences/);
+ assert.match(summary.textContent,/Palette: Light Spring/);assert.match(summary.textContent,/Undertone: Warm/);
+ assert.match(summary.textContent,/Style keywords: <linen>, casual/);
+ context.profile={preferred_styles:'  '};events['wardrobe-context']();assert.match(summary.textContent,/No palette or style keywords/);
+ context.profile={undertone:'Cool'};context.mode='demo';events['wardrobe-context']();assert.match(summary.textContent,/Demo preferences/);
+ context.mode='live';events['wardrobe-context']();
  context.api=async()=>{throw new Error('Offline')};await button.onclick();
  assert.match(status.textContent,/Try again/);assert.equal(button.disabled,false);
  console.log('Wardrobe match rendering, empty/error, demo, and stale-response checks passed.');

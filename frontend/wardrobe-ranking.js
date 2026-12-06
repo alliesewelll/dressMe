@@ -30,6 +30,14 @@
    + (detail.matched_style_keywords?.length ? `<p class="fine">Matched keywords: ${detail.matched_style_keywords.map(esc).join(', ')}.</p><div>${detail.matched_style_keywords.map(keyword => `<button class="text-button" data-match-keyword="${esc(keyword)}">Find more ${esc(keyword)} pieces ↗</button>`).join(' ')}</div>` : '');
  }
  function reset() {
+  const preferences = [];
+  if (profile.color_season?.trim()) preferences.push(`Palette: ${profile.color_season.trim()}`);
+  if (profile.undertone?.trim()) preferences.push(`Undertone: ${profile.undertone.trim()}`);
+  if (profile.preferred_styles?.trim()) preferences.push(`Style keywords: ${profile.preferred_styles.trim()}`);
+  document.querySelector('#match-preferences-summary').textContent = preferences.length
+   ? `${mode === 'demo' ? 'Demo preferences' : 'Saved preferences'} — ${preferences.join(' · ')}`
+   : 'No palette or style keywords saved yet. Edit style preferences to personalize your matches.';
+
   resetFilters.disabled = !(categoryFilter.value || Number(strengthFilter.value || 0) !== 0 || Number(limitFilter.value || 5) !== 5);
 
   generation++;
