@@ -79,9 +79,9 @@ function emptyWardrobeMessage() {
  if (!items.length) return '<div class="empty"><h3>Your wardrobe starts here.</h3><p>Add your first piece to start exploring your closet.</p><button class="primary" data-empty-action="add">Add a piece</button></div>';
  return '<div class="empty"><h3>No pieces match these filters.</h3><p>Your clothes are still here. Clear the filters to see your full wardrobe.</p><button class="quiet" data-empty-action="clear">Show all pieces</button></div>';
 }
-function renderGrid(){const filtered=sortWardrobe(filterWardrobe(items,$('#search').value,category,$('#missing-details-only').checked,$('#unworn-only').checked),$('#wardrobe-sort').value);
- $('#clear-wardrobe-filters').disabled = !($('#search').value || category || $('#missing-details-only').checked || $('#unworn-only').checked);
- $('#search-status').textContent=wardrobeSearchSummary(filtered.length,items.length,{query:$('#search').value,category,missingOnly:$('#missing-details-only').checked,unwornOnly:$('#unworn-only').checked,order:$('#wardrobe-sort').value});
+function renderGrid(){const filtered=sortWardrobe(filterWardrobe(items,$('#search').value,category,$('#missing-details-only').checked,$('#unworn-only').checked,$('#uncategorized-only').checked),$('#wardrobe-sort').value);
+ $('#clear-wardrobe-filters').disabled = !($('#search').value || category || $('#missing-details-only').checked || $('#unworn-only').checked || $('#uncategorized-only').checked);
+ $('#search-status').textContent=wardrobeSearchSummary(filtered.length,items.length,{query:$('#search').value,category,missingOnly:$('#missing-details-only').checked,unwornOnly:$('#unworn-only').checked,uncategorizedOnly:$('#uncategorized-only').checked,order:$('#wardrobe-sort').value});
  $('#grid').innerHTML=filtered.map(i=>`<article class="card"><div class="card-art"><span class="wear-badge">${i.times_worn?i.times_worn+(i.times_worn===1?' wear':' wears'):'A fresh favorite'}</span>${art(i.category,i.primary_color)}</div><h3>${esc(i.item_name)}</h3><div class="card-meta"><span>${esc(i.brand||i.category||'Your wardrobe')}</span><span>${esc(i.primary_color||'')}</span></div>${clothingDetails(i)}<button class="text-button" data-edit="${i.item_id}" aria-label="Edit ${esc(i.item_name)}">Edit details ↗</button><button class="wear-button" data-wear="${i.item_id}">＋ Wore it today</button></article>`).join('')||emptyWardrobeMessage();
 }
 function show(id){const d=$(id);d.querySelector('.form-error').textContent='';d.showModal();}
@@ -90,10 +90,12 @@ $('#search').addEventListener('input',renderGrid);
 $('#wardrobe-sort').addEventListener('change',renderGrid);
 $('#missing-details-only').addEventListener('change',renderGrid);
 $('#unworn-only').addEventListener('change',renderGrid);
+$('#uncategorized-only').addEventListener('change',renderGrid);
 function clearWardrobeFilters() {
  $('#search').value = '';
  $('#missing-details-only').checked = false;
  $('#unworn-only').checked = false;
+ $('#uncategorized-only').checked = false;
  category = '';
  document.querySelectorAll('[data-category]').forEach(button => {button.classList.toggle('selected', button.dataset.category === '');button.setAttribute('aria-pressed', String(button.dataset.category === ''));});
  renderGrid();

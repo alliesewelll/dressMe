@@ -72,3 +72,11 @@ assert.equal(wardrobeSearchSummary(0,4,{query:' linen ',category:'Tops',missingO
 assert.equal(wardrobeSearchSummary(2,4,{query:'  ',order:'unknown'}), '2 of 4 pieces shown');
 assert.equal(wardrobeSearchSummary(4,4,{order:'name'}), '4 of 4 pieces shown · Sorted by name A–Z');
 console.log('Active-filter summaries passed, including cleared filters and sorting.');
+const uncategorized = [{item_id:1,item_name:'Pink shirt',category:null},{item_id:2,category:'  '},{item_id:3,category:'Tops'},{item_id:4}];
+assert.deepEqual(ids(filterWardrobe(uncategorized,'','',false,false,true)),[1,2,4]);
+assert.deepEqual(ids(filterWardrobe(uncategorized,'pink','',true,false,true)),[1]);
+assert.deepEqual(filterWardrobe(uncategorized,'','Tops',false,false,true),[]);
+uncategorized[0].category='Tops';
+assert.deepEqual(ids(filterWardrobe(uncategorized,'','',false,false,true)),[2,4]);
+assert.match(wardrobeSearchSummary(2,4,{uncategorizedOnly:true}),/No category only/);
+console.log('Uncategorized filter checks passed for blanks, combined filters, and edits.');
