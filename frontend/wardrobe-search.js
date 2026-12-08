@@ -1,9 +1,10 @@
 // Every search word may match any descriptive field; no item data is changed.
-function filterWardrobe(items, query, category = '', missingOnly = false, unwornOnly = false, uncategorizedOnly = false) {
+function filterWardrobe(items, query, category = '', missingOnly = false, unwornOnly = false, uncategorizedOnly = false, missingColorOnly = false) {
  const normalize = value => String(value ?? '').normalize('NFKC').toLowerCase().trim();
  const terms = normalize(query).split(/\s+/).filter(Boolean);
  const fields = ['item_name', 'category', 'subcategory', 'brand', 'primary_color', 'pattern', 'material'];
  return items.filter(item => {
+  if (missingColorOnly && normalize(item.primary_color)) return false;
   if (uncategorizedOnly && normalize(item.category)) return false;
   if (unwornOnly && (item.times_worn ?? 0) !== 0) return false;
   if (missingOnly && !['primary_color', 'category', 'material', 'pattern', 'subcategory']
@@ -31,13 +32,14 @@ function sortWardrobe(items, order = 'default') {
  if (order === 'most-worn') sorted.sort((a, b) => (b.times_worn ?? 0) - (a.times_worn ?? 0) || name(a, b));
  return sorted;
 }
-function wardrobeSearchSummary(shown, total, {query = '', category = '', missingOnly = false, unwornOnly = false, uncategorizedOnly = false, order = 'default'} = {}) {
+function wardrobeSearchSummary(shown, total, {query = '', category = '', missingOnly = false, unwornOnly = false, uncategorizedOnly = false, missingColorOnly = false, order = 'default'} = {}) {
  const filters = [];
  if (query.trim()) filters.push(`Search: “${query.trim()}”`);
  if (category) filters.push(`Category: ${category}`);
  if (missingOnly) filters.push('Missing details only');
  if (unwornOnly) filters.push('Unworn only');
  if (uncategorizedOnly) filters.push('No category only');
+ if (missingColorOnly) filters.push('Missing color only');
  const sortLabels = {newest: 'newest added', name: 'name A–Z', 'least-worn': 'least worn first', 'most-worn': 'most worn first'};
  if (Object.hasOwn(sortLabels, order)) filters.push(`Sorted by ${sortLabels[order]}`);
  return `${shown} of ${total} pieces shown` + (filters.length ? ' · ' + filters.join(' · ') : '');
