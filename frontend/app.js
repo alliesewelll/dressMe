@@ -90,7 +90,13 @@ $('#search').addEventListener('input',renderGrid);
 $('#wardrobe-sort').addEventListener('change',renderGrid);
 $('#missing-details-only').addEventListener('change',renderGrid);
 $('#unworn-only').addEventListener('change',renderGrid);
-$('#uncategorized-only').addEventListener('change',renderGrid);
+$('#uncategorized-only').addEventListener('change',()=>{
+ if ($('#uncategorized-only').checked) {
+  category = '';
+  renderCategoryFilters();
+ }
+ renderGrid();
+});
 function clearWardrobeFilters() {
  $('#search').value = '';
  $('#missing-details-only').checked = false;
@@ -110,7 +116,7 @@ function searchWardrobeKeyword(keyword) {
 }
 $('#clear-wardrobe-filters').onclick = clearWardrobeFilters;
 
-$('.filters').addEventListener('click',e=>{const b=e.target.closest('[data-category]');if(!b)return;category=b.dataset.category;document.querySelectorAll('[data-category]').forEach(x=>{x.classList.toggle('selected',x===b);x.setAttribute('aria-pressed',String(x===b));});renderGrid()});
+$('.filters').addEventListener('click',e=>{const b=e.target.closest('[data-category]');if(!b)return;category=b.dataset.category;$('#uncategorized-only').checked=false;document.querySelectorAll('[data-category]').forEach(x=>{x.classList.toggle('selected',x===b);x.setAttribute('aria-pressed',String(x===b));});renderGrid()});
 $('#add').onclick=()=>openItemForm();$('#connection').onclick=()=>show('#connect-dialog');
 $('#edit-profile').onclick=()=>{const f=$('#profile-form');for(const key of ['color_season','undertone','body_type']){const v=profile[key]||'';f.elements[key].value=[...f.elements[key].options].find(o=>o.value.toLowerCase()===v.toLowerCase())?.value||'';}f.elements.preferred_styles.value=profile.preferred_styles||'';show('#profile-dialog')};
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>b.closest('dialog').close();
