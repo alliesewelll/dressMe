@@ -128,6 +128,12 @@ $('#connect-form').onsubmit=e=>{e.preventDefault();submit(e.target,async()=>{con
 let editingItem = null;
 function openItemForm(item = null) {
  const form = $('#item-form');
+ const colorNames = new Map();
+ for (const value of [...(suggestions.palette || []), ...items.map(piece => piece.primary_color)]) {
+  const label = (value || '').trim();
+  if (label && !colorNames.has(label.toLowerCase())) colorNames.set(label.toLowerCase(), label);
+ }
+ $('#item-color-options').replaceChildren(...[...colorNames.values()].map(color => new Option(color, color)));
  form.reset();
  editingItem = {id: item?.item_id ?? null, mode, user};
  for (const name of ['item_name','category','primary_color','brand','subcategory','material','pattern']) {
