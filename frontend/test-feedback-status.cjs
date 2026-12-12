@@ -1,0 +1,25 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const forms=[0,1,2].map(id=>{
+ const nodes={'button':{},'.review-state':{},'.feedback-result':{}};
+ return {dataset:{rec:String(id)},elements:Object.fromEntries(['feedback','rating','purchased','comments'].map(key=>[key,{}])),querySelector:key=>nodes[key]};
+});
+const panel={querySelectorAll:()=>forms,addEventListener(){}},status={},loader={};
+const context=vm.createContext({document:{querySelector:id=>id==='#recommendation-history'?panel:id==='#feedback-status'?status:loader},mode:'live',user:1,
+ api:async()=>forms.map((form,i)=>({recommendation_id:i,recommendation:'BUY'})),esc:String,
+ AbortSignal:{timeout:()=>null},fetch:async url=>{
+ if(url.includes('/recommendations/0/'))return {status:404};
+ if(url.includes('/recommendations/1/'))return {ok:true,json:async()=>({feedback:'NEUTRAL',rating:3,purchased:false,comments:'Maybe'})};
+ return {status:500,ok:false};
+ }});
+vm.runInContext(fs.readFileSync(__dirname+'/feedback.js','utf8'),context);
+(async()=>{
+ await loader.onclick({target:loader});
+ assert.equal(forms[0].querySelector('.review-state').textContent,'Not reviewed yet');
+ assert.equal(forms[0].querySelector('button').disabled,false);
+ assert.equal(forms[1].querySelector('.review-state').textContent,'Reviewed');
+ assert.equal(forms[1].querySelector('button').textContent,'Update feedback');
+ assert.equal(forms[1].elements.feedback.value,'NEUTRAL');
+ assert.equal(forms[2].querySelector('.review-state').textContent,'Review status unavailable');
+ assert.equal(forms[2].querySelector('button').disabled,true);
+ console.log('Review status checks passed for new, saved, and failed-to-load feedback.');
+})().catch(e=>{console.error(e);process.exitCode=1});
