@@ -7,7 +7,7 @@
   try{
    const rows=await api('recommendations?limit=50');
    if(mode!=='live'||user!==target)return;
-   panel.innerHTML=rows.map(r=>`<form class="palette-card" data-rec="${r.recommendation_id}" data-user="${target}"><h3>${esc(r.recommendation)} · #${r.recommendation_id}</h3><p>${esc(r.recommendation_reason||'No explanation saved.')}</p><p class="review-state fine">Checking review status…</p><label>Your reaction <select name="feedback" required><option value="" disabled selected>Choose your reaction</option><option>LIKE</option><option>NEUTRAL</option><option>DISLIKE</option></select></label><label>Rating <select name="rating"><option value="">Not rated</option>${[1,2,3,4,5].map(n=>`<option>${n}</option>`).join('')}</select></label><label>Did you purchase it? <select name="purchased"><option value="">Not answered</option><option value="true">Yes</option><option value="false">No</option></select></label><label>Notes <textarea name="comments" maxlength="2000"></textarea></label><button class="primary">Save feedback</button><p class="feedback-result" role="status"></p></form>`).join('');
+   panel.innerHTML=rows.map(r=>`<form class="palette-card" data-rec="${r.recommendation_id}" data-user="${target}"><h3>${esc(r.recommendation)} · #${r.recommendation_id}</h3><p>${esc(r.recommendation_reason||'No explanation saved.')}</p><p class="review-state fine">Checking review status…</p><label>Your reaction <select name="feedback" required><option value="" disabled selected>Choose your reaction</option><option>LIKE</option><option>NEUTRAL</option><option>DISLIKE</option></select></label><label>Rating <select name="rating"><option value="">Not rated</option>${[1,2,3,4,5].map(n=>`<option>${n}</option>`).join('')}</select></label><label>Did you purchase it? <select name="purchased"><option value="">Not answered</option><option value="true">Yes</option><option value="false">No</option></select></label><label>Notes <textarea name="comments" maxlength="2000"></textarea></label><button class="primary">Save feedback</button><p class="feedback-dirty fine" role="status"></p><p class="feedback-result" role="status"></p></form>`).join('');
    // Load prior values so repeat reviews never silently overwrite them with defaults.
    await Promise.all([...panel.querySelectorAll('form')].map(async form=>{
     form.querySelector('button').disabled=true;
@@ -21,6 +21,15 @@
    status.textContent=rows.length?'Showing the newest 50 or fewer saved recommendations.':'No saved recommendations yet. The API can record recommendations for evaluation.';
   }catch(error){status.textContent=error.message;}finally{e.target.disabled=false;}
  };
+ function markEdited(event) {
+  const form = event.target.closest('form[data-rec]');
+  if (!form || form.dataset.failed === 'true') return;
+  form.dataset.revision = String(Number(form.dataset.revision || 0) + 1);
+  form.querySelector('.feedback-dirty').textContent = 'Unsaved changes';
+  form.querySelector('.feedback-result').textContent = '';
+ }
+ panel.addEventListener('input', markEdited);
+ panel.addEventListener('change', markEdited);
  panel.addEventListener('submit',async e=>{e.preventDefault();const form=e.target;
   if(mode!=='live'||user!==Number(form.dataset.user)){status.textContent='Your selected user changed. Reload recommendations.';panel.innerHTML='';return;}
   const b=form.querySelector('button'), output=form.querySelector('.feedback-result');
@@ -30,6 +39,7 @@
    return;
   }
   b.disabled=true;
-  try{const values=Object.fromEntries(new FormData(form));await api(`recommendations/${form.dataset.rec}/feedback`,'PUT',{feedback:values.feedback,rating:values.rating?Number(values.rating):null,purchased:values.purchased===''?null:values.purchased==='true',comments:values.comments||null});form.querySelector('.review-state').textContent='Reviewed';b.textContent='Update feedback';output.textContent='Feedback saved. Thank you!';window.dispatchEvent(new Event('feedback-saved'));}catch(error){output.textContent=error.message;}finally{b.disabled=false;}
+  const revision = form.dataset.revision;
+  try{const values=Object.fromEntries(new FormData(form));await api(`recommendations/${form.dataset.rec}/feedback`,'PUT',{feedback:values.feedback,rating:values.rating?Number(values.rating):null,purchased:values.purchased===''?null:values.purchased==='true',comments:values.comments||null});form.querySelector('.review-state').textContent='Reviewed';b.textContent='Update feedback';const unchanged = revision === form.dataset.revision;form.querySelector('.feedback-dirty').textContent=unchanged?'':'Unsaved changes';output.textContent=unchanged?'Feedback saved. Thank you!':'Earlier changes saved. Save again to include your latest edits.';window.dispatchEvent(new Event('feedback-saved'));}catch(error){output.textContent=error.message;}finally{b.disabled=false;}
  });
 })();
