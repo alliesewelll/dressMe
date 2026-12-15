@@ -32,14 +32,19 @@
  panel.addEventListener('change', markEdited);
  panel.addEventListener('submit',async e=>{e.preventDefault();const form=e.target;
   if(mode!=='live'||user!==Number(form.dataset.user)){status.textContent='Your selected user changed. Reload recommendations.';panel.innerHTML='';return;}
+  if (form.dataset.saving === 'true' || form.dataset.failed === 'true') return;
   const b=form.querySelector('button'), output=form.querySelector('.feedback-result');
   if (!['LIKE','NEUTRAL','DISLIKE'].includes(form.elements.feedback.value)) {
    output.textContent='Choose a reaction before saving your feedback.';
    form.elements.feedback.focus();
    return;
   }
+  form.dataset.saving = 'true';
+  const previousLabel = b.textContent;
   b.disabled=true;
+  b.textContent='Saving…';
+  output.textContent='Saving your feedback…';
   const revision = form.dataset.revision;
-  try{const values=Object.fromEntries(new FormData(form));await api(`recommendations/${form.dataset.rec}/feedback`,'PUT',{feedback:values.feedback,rating:values.rating?Number(values.rating):null,purchased:values.purchased===''?null:values.purchased==='true',comments:values.comments||null});form.querySelector('.review-state').textContent='Reviewed';b.textContent='Update feedback';const unchanged = revision === form.dataset.revision;form.querySelector('.feedback-dirty').textContent=unchanged?'':'Unsaved changes';output.textContent=unchanged?'Feedback saved. Thank you!':'Earlier changes saved. Save again to include your latest edits.';window.dispatchEvent(new Event('feedback-saved'));}catch(error){output.textContent=error.message;}finally{b.disabled=false;}
+  try{const values=Object.fromEntries(new FormData(form));await api(`recommendations/${form.dataset.rec}/feedback`,'PUT',{feedback:values.feedback,rating:values.rating?Number(values.rating):null,purchased:values.purchased===''?null:values.purchased==='true',comments:values.comments||null});form.querySelector('.review-state').textContent='Reviewed';b.textContent='Update feedback';const unchanged = revision === form.dataset.revision;form.querySelector('.feedback-dirty').textContent=unchanged?'':'Unsaved changes';output.textContent=unchanged?'Feedback saved. Thank you!':'Earlier changes saved. Save again to include your latest edits.';window.dispatchEvent(new Event('feedback-saved'));}catch(error){b.textContent=previousLabel;output.textContent=error.message;}finally{delete form.dataset.saving;b.disabled=false;}
  });
 })();
