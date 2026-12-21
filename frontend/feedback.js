@@ -31,6 +31,12 @@
    + (pendingOnly.checked && reviews.every(form => form.hidden) ? ' · No pending reviews in this list.' : '');
  }
  document.querySelector('#load-recommendations').onclick=async e=>{
+  if (reviews.some(form => form.dataset.saving === 'true')) {
+   status.textContent = 'Feedback is still saving. Wait for it to finish before reloading.';
+   return;
+  }
+  if (reviews.some(form => form.dataset.dirty === 'true') &&
+      !window.confirm('Reload recommendations and discard unsaved feedback? Cancel to keep editing.')) return;
   pendingOnly.disabled = true;
   nextReview.disabled = true;
   lastReview = -1;
