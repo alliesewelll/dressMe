@@ -4,7 +4,8 @@ const forms=[0,1,2].map(id=>{
  return {dataset:{rec:String(id)},elements:Object.fromEntries(['feedback','rating','purchased','comments'].map(key=>[key,{}])),querySelector:key=>nodes[key]};
 });
 const panel={querySelectorAll:()=>forms,addEventListener(){}},status={},loader={};
-const context=vm.createContext({document:{querySelector:id=>id==='#recommendation-history'?panel:id==='#feedback-status'?status:loader},mode:'live',user:1,
+const filter={};
+const context=vm.createContext({document:{querySelector:id=>id==='#needs-review'?filter:id==='#recommendation-history'?panel:id==='#feedback-status'?status:loader},mode:'live',user:1,
  api:async()=>forms.map((form,i)=>({recommendation_id:i,recommendation:'BUY'})),esc:String,
  AbortSignal:{timeout:()=>null},fetch:async url=>{
  if(url.includes('/recommendations/0/'))return {status:404};
@@ -22,5 +23,9 @@ vm.runInContext(fs.readFileSync(__dirname+'/feedback.js','utf8'),context);
  assert.equal(forms[1].elements.feedback.value,'NEUTRAL');
  assert.equal(forms[2].querySelector('.review-state').textContent,'Review status unavailable');
  assert.equal(forms[2].querySelector('button').disabled,true);
+ filter.checked=true;filter.onchange();
+ assert.deepEqual(forms.map(form=>form.hidden),[false,true,true]);
+ forms[1].dataset.dirty='true';filter.onchange();assert.equal(forms[1].hidden,false);
+ filter.checked=false;filter.onchange();assert.ok(forms.every(form=>!form.hidden));
  console.log('Review status checks passed for new, saved, and failed-to-load feedback.');
 })().catch(e=>{console.error(e);process.exitCode=1});

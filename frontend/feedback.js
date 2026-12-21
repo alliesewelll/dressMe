@@ -1,15 +1,23 @@
 (() => {
  const panel=document.querySelector('#recommendation-history'), status=document.querySelector('#feedback-status');
  let reviews = [];
+ const pendingOnly = document.querySelector('#needs-review');
+ pendingOnly.onchange = showProgress;
  function showProgress() {
   if (!reviews.length || reviews.some(form => !form.dataset.review && !form.dataset.failed)) return;
+  pendingOnly.disabled = false;
+  for (const form of reviews) {
+   form.hidden = !!pendingOnly.checked && form.dataset.review !== 'pending' && !form.dataset.dirty;
+  }
   const reviewed = reviews.filter(form => form.dataset.review === 'saved').length;
   const remaining = reviews.filter(form => form.dataset.review === 'pending').length;
   const unavailable = reviews.length - reviewed - remaining;
   status.textContent = `${reviewed} of ${reviews.length} loaded recommendations reviewed · ${remaining} left to review`
-   + (unavailable ? ` · ${unavailable} unavailable` : '');
+   + (unavailable ? ` · ${unavailable} unavailable` : '')
+   + (pendingOnly.checked && reviews.every(form => form.hidden) ? ' · No pending reviews in this list.' : '');
  }
  document.querySelector('#load-recommendations').onclick=async e=>{
+  pendingOnly.disabled = true;
   reviews = [];
   panel.innerHTML='';
   if(mode!=='live'){status.textContent='Connect an existing user to the backend to review saved recommendations. Demo suggestions are not saved recommendation records.';return;}
@@ -37,6 +45,7 @@
  function markEdited(event) {
   const form = event.target.closest('form[data-rec]');
   if (!form || form.dataset.failed === 'true') return;
+  form.dataset.dirty = 'true';
   form.dataset.revision = String(Number(form.dataset.revision || 0) + 1);
   form.querySelector('.feedback-dirty').textContent = 'Unsaved changes';
   form.querySelector('.feedback-result').textContent = '';
@@ -58,6 +67,6 @@
   b.textContent='Saving…';
   output.textContent='Saving your feedback…';
   const revision = form.dataset.revision;
-  try{const values=Object.fromEntries(new FormData(form));await api(`recommendations/${form.dataset.rec}/feedback`,'PUT',{feedback:values.feedback,rating:values.rating?Number(values.rating):null,purchased:values.purchased===''?null:values.purchased==='true',comments:values.comments||null});form.querySelector('.review-state').textContent='Reviewed';b.textContent='Update feedback';form.dataset.review='saved';showProgress();const unchanged = revision === form.dataset.revision;form.querySelector('.feedback-dirty').textContent=unchanged?'':'Unsaved changes';output.textContent=unchanged?'Feedback saved. Thank you!':'Earlier changes saved. Save again to include your latest edits.';window.dispatchEvent(new Event('feedback-saved'));}catch(error){b.textContent=previousLabel;output.textContent=error.message;}finally{delete form.dataset.saving;b.disabled=false;}
+  try{const values=Object.fromEntries(new FormData(form));await api(`recommendations/${form.dataset.rec}/feedback`,'PUT',{feedback:values.feedback,rating:values.rating?Number(values.rating):null,purchased:values.purchased===''?null:values.purchased==='true',comments:values.comments||null});form.querySelector('.review-state').textContent='Reviewed';b.textContent='Update feedback';form.dataset.review='saved';const unchanged = revision === form.dataset.revision;if(unchanged) delete form.dataset.dirty;showProgress();form.querySelector('.feedback-dirty').textContent=unchanged?'':'Unsaved changes';output.textContent=unchanged?'Feedback saved. Thank you!':'Earlier changes saved. Save again to include your latest edits.';window.dispatchEvent(new Event('feedback-saved'));}catch(error){b.textContent=previousLabel;output.textContent=error.message;}finally{delete form.dataset.saving;b.disabled=false;}
  });
 })();
