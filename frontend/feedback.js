@@ -3,6 +3,19 @@
  let reviews = [];
  const pendingOnly = document.querySelector('#needs-review');
  pendingOnly.onchange = showProgress;
+ const nextReview = document.querySelector('#next-unreviewed');
+ let lastReview = -1;
+ nextReview.onclick = () => {
+  for (let step = 1; step <= reviews.length; step++) {
+   const index = (lastReview + step) % reviews.length;
+   const form = reviews[index];
+   if (form.dataset.review !== 'pending' || form.dataset.saving || form.hidden) continue;
+   lastReview = index;
+   form.scrollIntoView({block: 'center'});
+   form.elements.feedback.focus({preventScroll: true});
+   return;
+  }
+ };
  function showProgress() {
   if (!reviews.length || reviews.some(form => !form.dataset.review && !form.dataset.failed)) return;
   pendingOnly.disabled = false;
@@ -11,6 +24,7 @@
   }
   const reviewed = reviews.filter(form => form.dataset.review === 'saved').length;
   const remaining = reviews.filter(form => form.dataset.review === 'pending').length;
+  nextReview.disabled = remaining === 0;
   const unavailable = reviews.length - reviewed - remaining;
   status.textContent = `${reviewed} of ${reviews.length} loaded recommendations reviewed · ${remaining} left to review`
    + (unavailable ? ` · ${unavailable} unavailable` : '')
@@ -18,6 +32,8 @@
  }
  document.querySelector('#load-recommendations').onclick=async e=>{
   pendingOnly.disabled = true;
+  nextReview.disabled = true;
+  lastReview = -1;
   reviews = [];
   panel.innerHTML='';
   if(mode!=='live'){status.textContent='Connect an existing user to the backend to review saved recommendations. Demo suggestions are not saved recommendation records.';return;}
