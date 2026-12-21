@@ -14,6 +14,7 @@ const context=vm.createContext({document:{querySelector:id=>id==='#recommendatio
 vm.runInContext(fs.readFileSync(__dirname+'/feedback.js','utf8'),context);
 (async()=>{
  await loader.onclick({target:loader});
+ assert.match(status.textContent,/1 of 3 loaded recommendations reviewed · 1 left to review · 1 unavailable/);
  assert.equal(forms[0].querySelector('.review-state').textContent,'Not reviewed yet');
  assert.equal(forms[0].querySelector('button').disabled,false);
  assert.equal(forms[1].querySelector('.review-state').textContent,'Reviewed');
