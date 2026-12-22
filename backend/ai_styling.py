@@ -46,8 +46,13 @@ def prepare_image(raw):
         raise HTTPException(422, 'Use a valid JPEG, PNG, or WebP under 40 megapixels.') from error
 
 
+def missing_settings():
+    return [key for key in ('OPENAI_API_KEY', 'STYLE_VISION_MODEL')
+            if not os.getenv(key, '').strip()]
+
+
 def configured():
-    return bool(os.getenv('OPENAI_API_KEY') and os.getenv('STYLE_VISION_MODEL'))
+    return not missing_settings()
 
 
 def analyze_image(raw, context):

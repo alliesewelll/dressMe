@@ -31,7 +31,8 @@ def require_user(user_id: int, db: Session):
 
 @app.get('/ai/status')
 def ai_status():
-    return {'configured': ai_styling.configured(), 'provider': 'OpenAI'}
+    missing = ai_styling.missing_settings()
+    return {'configured': not missing, 'provider': 'OpenAI', 'missing': missing}
 
 
 @app.post('/users/{user_id}/ai-style-analysis')
