@@ -18,10 +18,23 @@
    if(ticket!==generation||user!==selectedUser||mode!=='live')return;
    if(!response.ok)throw new Error(typeof result.detail==='string'?result.detail:'AI analysis failed.');
    const a=result.analysis;
-   aiResult.innerHTML=`<h4>AI analysis · ${esc(result.model)}</h4><p>Photo quality: ${esc(a.image_quality)}</p><ul>${a.observations.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${a.palette_candidates.map(c=>`<article><h4>${esc(c.palette)}</h4><p>${esc(c.reason)}</p><button class="quiet" data-ai-palette="${esc(c.palette)}">Try this AI suggestion</button></article>`).join('')}<h4>Clothing ideas</h4><ul>${a.clothing_suggestions.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p>${a.limitations.map(esc).join(' ')}</p>`;
+   aiResult.innerHTML=`<h4>AI analysis · ${esc(result.model)}</h4><p>Photo quality: ${esc(a.image_quality)}</p><ul>${a.observations.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${a.palette_candidates.map(c=>`<article><h4>${esc(c.palette)}</h4><p>${esc(c.reason)}</p>${['A','B'].map((side,index)=>`<button type="button" class="quiet" data-preview="${index}" data-season="${esc(c.palette)}" aria-label="Preview ${esc(c.palette)} in palette ${side}">Preview in ${side}</button>`).join(' ')} <button class="text-button" data-ai-palette="${esc(c.palette)}">Use in profile</button></article>`).join('')}<h4>Clothing ideas</h4><ul>${a.clothing_suggestions.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p>${a.limitations.map(esc).join(' ')}</p>`;
   }catch(error){if(ticket===generation)aiResult.textContent=error.message;}finally{if(ticket===generation)aiButton.disabled=!source||!document.querySelector('#ai-consent').checked;}
  };
- aiResult.onclick=e=>{const b=e.target.closest('[data-ai-palette]');if(!b)return;document.querySelector('#edit-profile').click();document.querySelector('#profile-form').elements.color_season.value=b.dataset.aiPalette;};
+ aiResult.onclick=e=>{
+  const preview=e.target.closest('[data-preview]');
+  if(preview){
+   const index=Number(preview.dataset.preview);
+   const season=stylingData.catalog.findIndex(p=>p.name===preview.dataset.season);
+   if(!portraitURL || season<0 || ![0,1].includes(index))return;
+   sides[index]={season,color:0};
+   renderStudio();
+   status.textContent=`Previewing ${preview.dataset.season} in palette ${index===0?'A':'B'}. Your profile is unchanged.`;
+   grid.querySelector(`select[data-side="${index}"]`).focus({preventScroll:true});
+   grid.scrollIntoView({block:'nearest'});
+   return;
+  }
+  const b=e.target.closest('[data-ai-palette]');if(!b)return;document.querySelector('#edit-profile').click();document.querySelector('#profile-form').elements.color_season.value=b.dataset.aiPalette;};
  let source=null, point={x:0,y:0};
  function drawSample(){if(!source)return;ctx.drawImage(source,0,0,canvas.width,canvas.height);ctx.strokeStyle='white';ctx.lineWidth=3;ctx.strokeRect(point.x-10,point.y-10,20,20);ctx.strokeStyle='black';ctx.lineWidth=1;ctx.strokeRect(point.x-11,point.y-11,22,22);}
  function analyze(){
