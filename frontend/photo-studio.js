@@ -18,10 +18,23 @@
    if(ticket!==generation||user!==selectedUser||mode!=='live')return;
    if(!response.ok)throw new Error(typeof result.detail==='string'?result.detail:'AI analysis failed.');
    const a=result.analysis;
-   aiResult.innerHTML=`<h4>AI analysis · ${esc(result.model)}</h4><p>Photo quality: ${esc(a.image_quality)}</p><ul>${a.observations.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${a.palette_candidates.map(c=>`<article><h4>${esc(c.palette)}</h4><p>${esc(c.reason)}</p>${['A','B'].map((side,index)=>`<button type="button" class="quiet" data-preview="${index}" data-season="${esc(c.palette)}" aria-label="Preview ${esc(c.palette)} in palette ${side}">Preview in ${side}</button>`).join(' ')} <button class="text-button" data-ai-palette="${esc(c.palette)}">Use in profile</button></article>`).join('')}<h4>Clothing ideas</h4><ul>${a.clothing_suggestions.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p>${a.limitations.map(esc).join(' ')}</p>`;
+   const pair=[...new Set(a.palette_candidates.map(c=>stylingData.catalog.findIndex(p=>p.name===c.palette)).filter(i=>i>=0))].slice(0,2);
+   const compare=pair.length===2 ? `<button type="button" class="quiet" data-compare="${pair.join(',')}">Compare ${esc(stylingData.catalog[pair[0]].name)} and ${esc(stylingData.catalog[pair[1]].name)}</button>` : '';
+   aiResult.innerHTML=`<h4>AI analysis · ${esc(result.model)}</h4><p>Photo quality: ${esc(a.image_quality)}</p><ul>${a.observations.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${compare}${a.palette_candidates.map(c=>`<article><h4>${esc(c.palette)}</h4><p>${esc(c.reason)}</p>${['A','B'].map((side,index)=>`<button type="button" class="quiet" data-preview="${index}" data-season="${esc(c.palette)}" aria-label="Preview ${esc(c.palette)} in palette ${side}">Preview in ${side}</button>`).join(' ')} <button class="text-button" data-ai-palette="${esc(c.palette)}">Use in profile</button></article>`).join('')}<h4>Clothing ideas</h4><ul>${a.clothing_suggestions.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p>${a.limitations.map(esc).join(' ')}</p>`;
   }catch(error){if(ticket===generation)aiResult.textContent=error.message;}finally{if(ticket===generation)aiButton.disabled=!source||!document.querySelector('#ai-consent').checked;}
  };
  aiResult.onclick=e=>{
+  const compare=e.target.closest('[data-compare]');
+  if(compare && portraitURL){
+   const pair=compare.dataset.compare.split(',').map(Number);
+   if(pair.length!==2 || pair[0]===pair[1] || pair.some(i=>!stylingData.catalog[i]))return;
+   pair.forEach((season,index)=>{sides[index]={season,color:0};});
+   renderStudio();
+   status.textContent=`Comparing ${pair.map(i=>stylingData.catalog[i].name).join(' and ')}. Your profile is unchanged.`;
+   grid.querySelector('select[data-side="0"]').focus({preventScroll:true});
+   grid.scrollIntoView({block:'nearest'});
+   return;
+  }
   const preview=e.target.closest('[data-preview]');
   if(preview){
    const index=Number(preview.dataset.preview);
