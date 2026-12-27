@@ -69,14 +69,14 @@
  const sides=[{season:0,color:0},{season:4,color:0}];
  const grid=document.querySelector('#drape-grid'), status=document.querySelector('#photo-status');
  function wardrobePreview(palette, colorIndex){
-  const normalize=value=>String(value||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  const normalize=normalizeWardrobeColor;
   const colors=new Set(palette.colors.map(color=>normalize(color.name)).filter(Boolean));
   const matches=items.filter(item=>colors.has(normalize(item.primary_color)));
   if(!matches.length)return '<p class="fine">No matching color names in your wardrobe yet.</p>';
   const shade=palette.colors[colorIndex].name;
   const selected=matches.filter(item=>normalize(item.primary_color)===normalize(shade));
   const preview=selected.length
-   ? `<p class="fine">In ${esc(shade)} — ${selected.slice(0,3).map(item=>esc(item.item_name)).join(', ')}${selected.length>3?' and '+(selected.length-3)+' more':''}</p>`
+   ? `<p class="fine">In ${esc(shade)} — ${selected.slice(0,3).map(item=>esc(item.item_name)).join(', ')}${selected.length>3?' and '+(selected.length-3)+' more':''}</p><button type="button" class="text-button" data-browse-shade="${esc(shade)}">See all ${esc(shade)} pieces ↗</button>`
    : `<p class="fine">No pieces saved in ${esc(shade)}.</p>`;
   const rows=matches.map(item=>`<li>${esc(item.item_name)} · ${esc(item.primary_color)}</li>`).join('');
   return preview+`<details><summary>${matches.length} wardrobe ${matches.length===1?'piece':'pieces'} in this palette</summary><p class="fine">Based on saved color names.</p><ul>${rows}</ul></details>`;
@@ -90,6 +90,8 @@
  }
  grid.addEventListener('change',event=>{const select=event.target.closest('select[data-side]');if(!select)return;const side=sides[Number(select.dataset.side)];side.season=Number(select.value);side.color=0;renderStudio();grid.querySelector(`select[data-side="${select.dataset.side}"]`).focus();});
  grid.addEventListener('click',event=>{
+  const browse=event.target.closest('[data-browse-shade]');
+  if(browse){searchWardrobeKeyword('color: '+browse.dataset.browseShade);return;}
   const color=event.target.closest('[data-color]');
   if(color){sides[Number(color.dataset.side)].color=Number(color.dataset.color);renderStudio();grid.querySelector(`[data-side="${color.dataset.side}"][data-color="${color.dataset.color}"]`).focus();return;}
   const save=event.target.closest('[data-save]');

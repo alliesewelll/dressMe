@@ -1,9 +1,15 @@
+function normalizeWardrobeColor(value) {
+ return String(value || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+}
 // Every search word may match any descriptive field; no item data is changed.
 function filterWardrobe(items, query, category = '', missingOnly = false, unwornOnly = false, uncategorizedOnly = false, missingColorOnly = false) {
  const normalize = value => String(value ?? '').normalize('NFKC').toLowerCase().trim();
- const terms = normalize(query).split(/\s+/).filter(Boolean);
+ const colorQuery = /^color:\s*(.+)$/i.exec(String(query || '').trim());
+ const shade = colorQuery && normalizeWardrobeColor(colorQuery[1]);
+ const terms = normalize(shade ? '' : query).split(/\s+/).filter(Boolean);
  const fields = ['item_name', 'category', 'subcategory', 'brand', 'primary_color', 'pattern', 'material'];
  return items.filter(item => {
+  if (shade && normalizeWardrobeColor(item.primary_color) !== shade) return false;
   if (missingColorOnly && normalize(item.primary_color)) return false;
   if (uncategorizedOnly && normalize(item.category)) return false;
   if (unwornOnly && (item.times_worn ?? 0) !== 0) return false;
