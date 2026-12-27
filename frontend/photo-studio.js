@@ -68,19 +68,24 @@
  document.querySelector('#detector-result').onclick=e=>{const b=e.target.closest('[data-detected]');if(!b)return;sides[0]={season:stylingData.catalog.findIndex(p=>p.name===b.dataset.detected),color:0};renderStudio();status.textContent=`Comparing ${b.dataset.detected} in palette A. Use its button below to save it.`;};
  const sides=[{season:0,color:0},{season:4,color:0}];
  const grid=document.querySelector('#drape-grid'), status=document.querySelector('#photo-status');
- function wardrobePreview(palette){
+ function wardrobePreview(palette, colorIndex){
   const normalize=value=>String(value||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
   const colors=new Set(palette.colors.map(color=>normalize(color.name)).filter(Boolean));
   const matches=items.filter(item=>colors.has(normalize(item.primary_color)));
   if(!matches.length)return '<p class="fine">No matching color names in your wardrobe yet.</p>';
+  const shade=palette.colors[colorIndex].name;
+  const selected=matches.filter(item=>normalize(item.primary_color)===normalize(shade));
+  const preview=selected.length
+   ? `<p class="fine">In ${esc(shade)} — ${selected.slice(0,3).map(item=>esc(item.item_name)).join(', ')}${selected.length>3?' and '+(selected.length-3)+' more':''}</p>`
+   : `<p class="fine">No pieces saved in ${esc(shade)}.</p>`;
   const rows=matches.map(item=>`<li>${esc(item.item_name)} · ${esc(item.primary_color)}</li>`).join('');
-  return `<details><summary>${matches.length} wardrobe ${matches.length===1?'piece':'pieces'} in this palette</summary><p class="fine">Based on saved color names.</p><ul>${rows}</ul></details>`;
+  return preview+`<details><summary>${matches.length} wardrobe ${matches.length===1?'piece':'pieces'} in this palette</summary><p class="fine">Based on saved color names.</p><ul>${rows}</ul></details>`;
  }
  window.addEventListener('wardrobe-context',renderStudio);
  function renderStudio(){
   grid.innerHTML=sides.map((side,index)=>{
    const palette=stylingData.catalog[side.season];
-   return `<article class="drape-card"><label>Palette ${index===0?'A':'B'}<select data-side="${index}" aria-label="Palette ${index===0?'A':'B'}">${stylingData.catalog.map((p,i)=>`<option value="${i}" ${i===side.season?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label><div class="portrait-frame" style="background:${palette.colors[side.color].hex}">${portraitURL?`<img src="${portraitURL}" alt="Your portrait against ${esc(palette.colors[side.color].name)}">`:'<span>Add your portrait above</span>'}</div><p>${esc(palette.colors[side.color].name)}</p><div class="drape-colors">${palette.colors.map((c,i)=>`<button data-side="${index}" data-color="${i}" aria-label="Try ${esc(c.name)} in palette ${index===0?'A':'B'}" aria-pressed="${i===side.color}" style="background:${c.hex}"></button>`).join('')}</div><button class="primary" data-save="${index}" ${portraitURL?'':'disabled'}>Use ${esc(palette.name)}</button>${wardrobePreview(palette)}</article>`;
+   return `<article class="drape-card"><label>Palette ${index===0?'A':'B'}<select data-side="${index}" aria-label="Palette ${index===0?'A':'B'}">${stylingData.catalog.map((p,i)=>`<option value="${i}" ${i===side.season?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label><div class="portrait-frame" style="background:${palette.colors[side.color].hex}">${portraitURL?`<img src="${portraitURL}" alt="Your portrait against ${esc(palette.colors[side.color].name)}">`:'<span>Add your portrait above</span>'}</div><p>${esc(palette.colors[side.color].name)}</p><div class="drape-colors">${palette.colors.map((c,i)=>`<button data-side="${index}" data-color="${i}" aria-label="Try ${esc(c.name)} in palette ${index===0?'A':'B'}" aria-pressed="${i===side.color}" style="background:${c.hex}"></button>`).join('')}</div><button class="primary" data-save="${index}" ${portraitURL?'':'disabled'}>Use ${esc(palette.name)}</button>${wardrobePreview(palette,side.color)}</article>`;
   }).join('');
  }
  grid.addEventListener('change',event=>{const select=event.target.closest('select[data-side]');if(!select)return;const side=sides[Number(select.dataset.side)];side.season=Number(select.value);side.color=0;renderStudio();grid.querySelector(`select[data-side="${select.dataset.side}"]`).focus();});
